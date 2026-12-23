@@ -1,0 +1,63 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>iphone-Market</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><style>
+:root{--bg:var(--tg-theme-secondary-bg-color,#eef0f3);--card:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#14171c);--mu:var(--tg-theme-hint-color,#737b87);--ac:var(--tg-theme-button-color,#1d5cff);--on:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,sans-serif;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}h1{font-size:22px;letter-spacing:-.5px}
+input,select,textarea,button{font:inherit;color:inherit;border:0;border-radius:12px;padding:12px;background:var(--card);width:100%;min-height:44px}
+header select{width:auto}button{cursor:pointer;font-weight:600}.p{background:var(--ac);color:var(--on)}
+.chips{display:flex;gap:8px;margin:8px 0 12px}.chips button.on{background:var(--tx);color:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{background:var(--card);border-radius:16px;padding:10px;text-align:left}
+.img{display:block;width:100%;aspect-ratio:1;object-fit:contain;font-size:56px;text-align:center;line-height:2.4;margin-bottom:8px}
+small{display:block;color:var(--mu);font-weight:400}b.pr{display:block;font-size:16px;margin-top:4px}
+.box{background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px}
+.form{display:grid;gap:8px;margin-bottom:12px}.form input,.form select,.form textarea{border:1px solid #8884}
+.row{display:flex;gap:8px;margin-top:8px}.row button{background:var(--bg)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}nav button{color:var(--mu)}nav button.on{color:var(--ac)}
+</style></head><body><header><h1>iphone-Market</h1><select id="lang" aria-label="Language"><option value="uz">UZ</option><option value="ru">RU</option><option value="en">EN</option></select></header><main id="m"></main><nav id="n"></nav>
+<script>
+const W=window.Telegram&&Telegram.WebApp||{};W.ready&&W.ready();W.expand&&W.expand();
+const K='shop orders admin search all new used buy name phone point cash card confirm back sent empty noorders battery call error'.split(' ');
+const L={uz:"Do'kon|Buyurtmalarim|Boshqaruv|Model qidirish|Hammasi|Yangi|Ishlatilgan|Sotib olish|Ismingiz|Telefon raqam|Olib ketish joyi|Do'konda to'lash|Click orqali to'lash|Buyurtma berish|Orqaga|Buyurtma qabul qilindi|Hozircha telefon topilmadi|Hali buyurtma yo'q|Batareya|Bog'lanamiz|Bajarilmadi. Maydonlarni tekshirib, qayta urinib ko'ring",
+ru:"Магазин|Мои заказы|Управление|Поиск модели|Все|Новые|Б/у|Купить|Ваше имя|Номер телефона|Пункт самовывоза|Оплата в магазине|Оплатить через Click|Оформить заказ|Назад|Заказ принят|Телефоны не найдены|Заказов пока нет|Аккумулятор|Мы свяжемся|Не получилось. Проверьте поля и повторите",
+en:"Shop|My orders|Manage|Search model|All|New|Used|Buy|Your name|Phone number|Pickup point|Pay in store|Pay with Click|Place order|Back|Order received|No phones found|No orders yet|Battery|We will contact you|That didn’t work. Check the fields and try again"};
+let lang='uz';try{lang=localStorage.lang||((W.initDataUnsafe||{}).user||{}).language_code||'uz'}catch(e){}if(!L[lang])lang='uz';
+const t=k=>L[lang].split('|')[K.indexOf(k)];
+let S={products:[],points:[],orders:[]},tab='shop',q='',f='all',pos;
+const $=s=>document.querySelector(s),x=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),money=n=>Number(n).toLocaleString('ru-RU')+" so'm";
+const say=s=>W.showAlert&&W.isVersionAtLeast('6.2')?W.showAlert(s):alert(s);
+async function api(action,data){const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,data,init:W.initData})});if(!r.ok)throw 0;return r.json()}
+async function load(){try{S=await api('load');draw()}catch(e){say(t('error'))}}
+const pic=p=>p.image?`<img class="img" src="${x(p.image)}" alt="">`:'<span class="img">📱</span>';
+const meta=p=>x([t(p.condition),p.storage,p.battery&&t('battery')+' '+p.battery+'%'].filter(Boolean).join(', '));
+function list(){const a=S.products.filter(p=>p.stock>0&&(f==='all'||p.condition===f)&&p.title.toLowerCase().includes(q.toLowerCase()));
+$('#g').innerHTML=a.map(p=>`<button class="c" onclick="view(${p.id})">${pic(p)}${x(p.title)}<small>${meta(p)}</small><b class="pr">${money(p.price)}</b></button>`).join('')||`<p>${t('empty')}</p>`}
+function draw(){$('#lang').value=lang;
+$('#n').innerHTML=['shop','orders',...(S.admin?['admin']:[])].map(k=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';draw()">${t(k)}</button>`).join('');
+const m=$('#m');
+if(tab==='shop'){m.innerHTML=`<input type="search" placeholder="${t('search')}" value="${x(q)}" oninput="q=this.value;list()"><div class="chips">${['all','new','used'].map(k=>`<button class="${f===k?'on':''}" onclick="f='${k}';draw()">${t(k)}</button>`).join('')}</div><div class="grid" id="g"></div>`;list()}
+else if(tab==='orders')m.innerHTML=S.orders.map(order).join('')||`<p>${t('noorders')}</p>`;
+else manage()}
+const ST={pending:'⏳ To‘lov kutilmoqda',new:'🆕',paid:'✅ Click',done:'🤝',cancelled:'✖️'};
+const order=o=>`<div class="box">#${o.id} ${x(o.title)} ${ST[o.status]}<b class="pr">${money(o.price)}</b><small>${x(o.point)}</small></div>`;
+const km=p=>pos&&p.lat!=null?Math.hypot((p.lat-pos.latitude)*111,(p.lng-pos.longitude)*83):1e9;
+function points(){const s=$('#pt');if(s)s.innerHTML=[...S.points].sort((a,b)=>km(a)-km(b)).map(p=>`<option value="${p.id}">${x(p.name)}, ${x(p.address)}${km(p)<1e9?' ('+km(p).toFixed(1)+' km)':''}</option>`).join('')}
+function view(id){const p=S.products.find(p=>p.id===id),u=(W.initDataUnsafe||{}).user||{};
+$('#m').innerHTML=`<div class="box">${pic(p)}<h1>${x(p.title)}</h1><small>${meta(p)}</small><b class="pr">${money(p.price)}</b><p>${x(p.note)}</p></div><form class="form" onsubmit="buy(event,${id})"><input name="name" required placeholder="${t('name')}" value="${x(u.first_name)}"><input name="phone" type="tel" required placeholder="${t('phone')}" value="+998"><label>${t('point')}<select name="point" id="pt" required></select></label><select name="pay"><option value="cash">${t('cash')}</option><option value="card">${t('card')}</option></select><button class="p">${t('confirm')}</button><button type="button" onclick="draw()">${t('back')}</button></form>`;
+points();scrollTo(0,0);navigator.geolocation&&navigator.geolocation.getCurrentPosition(g=>{pos=g.coords;points()})}
+async function buy(e,product){e.preventDefault();const b=e.target.querySelector('.p'),d=Object.fromEntries(new FormData(e.target));b.disabled=true;
+const ok=()=>{say(t('sent')+'. '+t('call'));tab='orders';load()};
+try{const r=await api('order',{...d,product});if(r.link)W.openInvoice(r.link,s=>{if(s==='paid')setTimeout(ok,2000);else b.disabled=false});else ok()}catch(e){b.disabled=false;say(t('error'))}}
+let img,edit={};
+const field=(n,p,v,extra='')=>`<input name="${n}" placeholder="${p}" value="${x(v)}" ${extra}>`;
+function manage(){const p=edit.products||{},s=edit.points||{};img=undefined;
+$('#m').innerHTML=`<h3>Buyurtmalar</h3>${S.orders.map(o=>order(o).slice(0,-6)+`<small>${x(o.name)} <a href="tel:${x(o.phone)}">${x(o.phone)}</a></small>${['done','cancelled'].includes(o.status)?'':`<div class="row"><button onclick="act('status',{id:${o.id},status:'done'})">Topshirildi</button><button onclick="act('status',{id:${o.id},status:'cancelled'})">Bekor qilish</button></div>`}</div>`).join('')}
+<h3>${p.id?'Telefonni tahrirlash':'Telefon qo‘shish'}</h3><form class="form" onsubmit="save(event,'products')">${field('title','Model, masalan iPhone 15 Pro',p.title,'required')}${field('price','Narxi (so‘m)',p.price,'type="number" min="1000" required')}<select name="condition"><option value="new">Yangi</option><option value="used" ${p.condition==='used'?'selected':''}>Ishlatilgan</option></select>${field('storage','Xotira, masalan 256 GB',p.storage)}${field('battery','Batareya % (ishlatilgan)',p.battery,'type="number" max="100"')}${field('stock','Soni',p.stock??1,'type="number" min="0" required')}<textarea name="note" placeholder="Holati, kafolati">${x(p.note)}</textarea><label>Rasm<input type="file" accept="image/*" onchange="shrink(this.files[0])"></label><button class="p">Saqlash</button></form>${rows('products','title')}
+<h3>${s.id?'Shahobchani tahrirlash':'Shahobcha qo‘shish'}</h3><form class="form" onsubmit="save(event,'points')">${field('name','Nomi',s.name,'required')}${field('address','Manzili',s.address,'required')}${field('lat','Kenglik, masalan 41.3111',s.lat,'type="number" step="any"')}${field('lng','Uzunlik, masalan 69.2797',s.lng,'type="number" step="any"')}<button class="p">Saqlash</button></form>${rows('points','name')}`}
+const rows=(tb,k)=>S[tb].map(r=>`<div class="box">${x(r[k])}${tb==='products'?`<small>${money(r.price)}, ${r.stock} dona</small>`:''}<div class="row"><button onclick="edit.${tb}=S.${tb}.find(a=>a.id===${r.id});draw()">Tahrirlash</button><button onclick="if(confirm('O‘chirilsinmi?'))act('delete',{table:'${tb}',id:${r.id}})">O‘chirish</button></div></div>`).join('');
+async function shrink(file){const i=await createImageBitmap(file),k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.75)}
+async function act(a,d){try{await api(a,d);edit={};await load()}catch(e){say(t('error'))}}
+function save(e,table){e.preventDefault();const row=Object.fromEntries(new FormData(e.target));if(img)row.image=img;act('save',{table,id:(edit[table]||{}).id,row})}
+$('#lang').onchange=e=>{lang=e.target.value;try{localStorage.lang=lang}catch(e){}draw()};
+draw();load();
+</script></body></html>
